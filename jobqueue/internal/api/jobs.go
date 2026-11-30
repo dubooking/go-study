@@ -1,21 +1,22 @@
 package api // health.go와 같은 api 패키지 (요청을 받는 계층 = 홀 직원)
 
 import (
-	"encoding/json" // JSON ↔ Go struct 변환 (Java의 Jackson/Gson 역할)
+	"encoding/json" // JSON ↔ Go struct 변환
 	"net/http"      // HTTP 요청/응답
 
-	"jobqueue/internal/job" // 작업과 저장소가 있는 job 패키지 (주방/창고)
+	"jobqueue/internal/job" // 운동 신청서(Job)와 회원 기록 담당자(Store)
 )
 
-// JobHandler는 /jobs 요청을 처리하는 홀 직원
-// store를 들고 있어서, 손님 요청을 받으면 창고(Store)에 맡기거나 꺼내옴
+// JobHandler는 /jobs 요청을 처리하는 데스크 직원
+// 회원 기록 담당자(store)와 대기 명단(queue)을 함께 들고 있음
 type JobHandler struct {
-	store *job.Store // 작업 창고의 주소 (모든 요청이 같은 창고 하나를 같이 씀)
+	store *job.Store  // 회원 기록 담당자 (모든 요청이 같은 담당자 한 명을 같이 씀)
+	queue chan string // 대기 명단 (신청서 번호를 적으면 트레이너가 가져감)
 }
 
-// NewJobHandler는 창고를 받아서 홀 직원을 만들어 돌려줌 (생성자 역할)
-func NewJobHandler(store *job.Store) *JobHandler {
-	return &JobHandler{store: store} // 받은 창고를 들려서 직원 생성
+// NewJobHandler는 기록 담당자와 대기 명단을 받아서 데스크 직원을 만들어 돌려줌
+func NewJobHandler(store *job.Store, queue chan string) *JobHandler {
+	return &JobHandler{store: store, queue: queue} // 둘 다 들려서 직원 생성
 }
 
 // createRequest는 POST /jobs로 들어오는 주문서 모양 (요청용 DTO)
@@ -36,9 +37,10 @@ func (h *JobHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return                                                    // 처리 끝
 	}
 
-	j := h.store.Add(req.Task) // 빈칸 1: 창고(h.store)에 req.Task를 등록하고, 번호 붙은 작업을 받기 (힌트: store.go의 Add)
+	j := h.store.Add(req.Task) // 기록 담당자에게 신청서 등록 → 번호 붙은 신청서 받기 (pending)
+	h.queue <- j.ID            // 빈칸 1: 대기 명단(h.queue)에 신청서 번호(j.ID) 적기
 
-	writeJSON(w, http.StatusCreated, j) // 201 Created + 만든 작업을 JSON으로 응답
+	writeJSON(w, http.StatusCreated, j) // 201 Created + "접수됐어요" (트레이너를 기다리지 않고 바로 응답)
 }
 
 // Get은 GET /jobs/{id} 처리: 번호로 작업 조회
