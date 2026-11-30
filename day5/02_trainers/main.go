@@ -27,8 +27,8 @@ func main() { // 관장님
 		go trainer(i, waitlist, done) // 빈칸 1: i번 트레이너를 따로 출근시키기
 	}
 
-	members := []string{"민수", "지영", "철호"} // 오늘 온 회원 3명
-	for _, name := range members {        // 데스크가 한 명씩 접수
+	members := []string{"민수", "지영", "철호", "지홍", "믹키", "유키"} // 오늘 온 회원 6명 (실험: 트레이너 3명이면 약 2초)
+	for _, name := range members {                          // 데스크가 한 명씩 접수
 		waitlist <- name                     // 명단에 이름 적기
 		fmt.Println("데스크:", name, "님 접수 완료") // 바로 다음 회원 받기
 	}
