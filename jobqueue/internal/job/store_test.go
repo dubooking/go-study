@@ -2,7 +2,7 @@ package job // 테스트도 같은 패키지 (파일 이름이 _test.go로 끝�
 
 import (
 	"sync"    // WaitGroup: goroutine 여러 개가 다 끝날 때까지 기다리는 도구
-	"testing" // Go 기본 테스트 도구 (Java의 JUnit)
+	"testing" // Go 기본 테스트 도구
 )
 
 // 등록한 작업을 번호로 다시 찾을 수 있는지 확인
@@ -17,6 +17,24 @@ func TestAddAndGet(t *testing.T) { // 함수 이름이 Test로 시작하면 go t
 
 	if _, ok := s.Get("999"); ok { // 없는 번호는 ok가 false여야 함 (_는 "안 쓰는 값")
 		t.Error("없는 번호인데 찾았다고 나옴") // 테스트 실패로 표시
+	}
+}
+
+// 상태를 done으로 바꾸면 다시 조회했을 때도 done인지 확인
+func TestSetStatus(t *testing.T) {
+	s := NewStore()              // 빈 기록 담당자 만들기
+	added := s.Add("send-email") // 신청서 하나 등록 (처음엔 pending)
+
+	if !s.SetStatus(added.ID, StatusDone) { // done으로 바꾸기 (못 바꾸면 실패)
+		t.Fatal("있는 번호인데 상태를 못 바꿈") // 테스트 실패로 표시하고 멈춤
+	}
+	got, _ := s.Get(added.ID)     // 다시 조회
+	if got.Status != StatusDone { // 보관함 원본이 done이 아니면
+		t.Errorf("상태 = %q, 기대값 %q", got.Status, StatusDone) // 테스트 실패로 표시
+	}
+
+	if s.SetStatus("999", StatusDone) { // 없는 번호는 false여야 함
+		t.Error("없는 번호인데 바꿨다고 나옴") // 테스트 실패로 표시
 	}
 }
 

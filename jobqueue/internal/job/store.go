@@ -37,3 +37,17 @@ func (s *Store) Get(id string) (Job, bool) {
 	j, ok := s.jobs[id] // 빈칸 3: map에서 id로 꺼내기 → j(작업), ok(있으면 true)
 	return j, ok        // 찾은 결과 돌려줌
 }
+
+// SetStatus는 id번 신청서의 상태를 바꿈 (예: pending → done). 그런 번호가 없으면 false를 돌려줌
+func (s *Store) SetStatus(id string, status string) bool {
+	s.mu.Lock()         // 보관함 잠그기 (기구는 한 번에 한 명)
+	defer s.mu.Unlock() // 함수가 끝나면 풀기
+
+	j, ok := s.jobs[id] // 보관함에서 id번 카드를 꺼냄 (꺼낸 건 "복사본")
+	if !ok {            // 그런 번호가 없으면
+		return false // 못 바꿨다고 알림
+	}
+	j.Status = status // 복사본에 새 상태 적기
+	s.jobs[id] = j    // 빈칸: 고친 카드를 보관함 id번 칸에 다시 넣기 (안 넣으면 보관함 원본은 그대로)
+	return true       // 바꿨다고 알림
+}
